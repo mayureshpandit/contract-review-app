@@ -10,76 +10,96 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg>
-      </span>
+  <!-- Shell: slim rail on desktop, top bar on smaller screens -->
+  <header class="shell">
+    <div class="brand" title="Contract Review">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg>
       <span class="brand-name">Contract Review</span>
     </div>
-    <div id="file-chip" class="file-chip" hidden>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
-      <span id="file-name" class="file-chip-name"></span>
-      <span id="file-size" class="file-chip-size"></span>
+    <div class="view-switch" role="group" aria-label="Switch view">
+      <button type="button" class="view-btn" data-view="document" aria-pressed="true">Document</button>
+      <button type="button" class="view-btn" data-view="assistant" aria-pressed="false">Assistant</button>
     </div>
+    <button id="upload-btn" type="button" class="shell-btn" aria-label="Upload a contract (PDF)" title="Upload a contract (PDF)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg>
+    </button>
   </header>
 
-  <main class="layout">
-    <!-- LEFT: contract -->
-    <section class="panel" aria-label="Contract">
-      <div class="panel-head">
-        <div class="panel-title">
-          <h2>Contract</h2>
-          <span class="tag">PDF</span>
+  <main id="layout" class="layout" data-view="document">
+    <!-- Document workspace -->
+    <section class="panel panel-document" aria-label="Contract">
+      <div id="doc-header" class="doc-header" hidden>
+        <span class="file-tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+        <div class="file-info">
+          <h1 id="file-name" class="file-name"></h1>
+          <p class="file-meta">PDF · <span id="file-size"></span></p>
         </div>
+        <span id="doc-status" class="badge" role="status"></span>
         <div class="panel-actions">
-          <a id="open-link" class="btn btn-ghost" href="#" target="_blank" rel="noopener" hidden>Open in new tab</a>
-          <button id="replace-btn" type="button" class="btn btn-ghost" hidden>Replace file</button>
+          <a id="open-link" class="btn btn-ghost" href="#" target="_blank" rel="noopener">Open in new tab</a>
+          <button id="replace-btn" type="button" class="btn btn-ghost">Replace file</button>
         </div>
+      </div>
+      <div id="index-progress" class="progress" aria-hidden="true" hidden><span></span></div>
+
+      <div id="upload-error" class="error" role="alert" hidden>
+        <span id="upload-error-text"></span>
+        <button id="upload-retry" type="button" class="btn btn-secondary" hidden>Try again</button>
       </div>
 
       <div class="contract-body">
-        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a PDF contract">
-          <span class="drop-icon" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg>
-          </span>
-          <p class="drop-title">Upload a contract</p>
-          <p class="drop-sub">Drag and drop a PDF here, or <span class="link">browse files</span></p>
-          <p class="drop-hint">PDF only</p>
-          <input id="file-input" type="file" accept="application/pdf,.pdf" hidden>
+        <div id="start" class="start">
+          <div class="start-intro">
+            <h1>Review a contract</h1>
+            <p>Ask questions about a contract and see the clauses behind each answer.</p>
+          </div>
+          <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a PDF contract">
+            <span class="drop-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg></span>
+            <p class="drop-title"><span class="drop-idle">Drag a PDF here</span><span class="drop-active">Drop to upload</span></p>
+            <p class="drop-hint">PDF files only</p>
+            <span class="btn btn-primary">Choose PDF</span>
+          </div>
+          <ol class="steps">
+            <li><strong>Upload</strong><span>Add one PDF contract.</span></li>
+            <li><strong>Wait for indexing</strong><span>Chat unlocks when it finishes.</span></li>
+            <li><strong>Ask</strong><span>Use plain language.</span></li>
+          </ol>
         </div>
 
         <div id="viewer" class="viewer" hidden>
           <iframe id="pdf-frame" title="Contract PDF"></iframe>
         </div>
-
-        <p id="upload-error" class="error" role="alert" hidden></p>
       </div>
+      <input id="file-input" type="file" accept="application/pdf,.pdf" hidden>
     </section>
 
-    <!-- RIGHT: chat -->
-    <section class="panel" aria-label="Chat">
+    <!-- Assistant -->
+    <section class="panel panel-assistant" aria-label="Assistant">
       <div class="panel-head">
-        <div class="panel-title">
-          <span class="status-dot" aria-hidden="true"></span>
-          <h2>Ask about this contract</h2>
-        </div>
+        <h2>Assistant</h2>
+        <span id="chat-status" class="chat-status" role="status"></span>
       </div>
 
-      <div id="messages" class="messages" aria-live="polite">
-        <div class="msg bot">Upload a contract, then ask me questions about it.</div>
+      <div class="thread">
+        <div id="messages" class="messages" role="log" aria-live="polite" tabindex="0" aria-label="Conversation">
+          <div class="msg bot">Upload a contract, then ask me questions about it.</div>
+        </div>
+        <button id="jump-btn" type="button" class="btn btn-secondary jump-btn" hidden>Jump to latest</button>
       </div>
 
       <div id="suggestions" class="suggestions" hidden>
         <button type="button" class="chip">Summarize key terms</button>
         <button type="button" class="chip">Flag risky clauses</button>
+        <button type="button" class="chip">Who are the parties?</button>
+        <button type="button" class="chip">How can this contract be terminated?</button>
       </div>
 
       <form id="chat-form" class="chat-form" autocomplete="off">
         <label for="chat-input" class="sr-only">Your question</label>
-        <input id="chat-input" type="text" placeholder="Ask a question about the contract…">
+        <textarea id="chat-input" rows="1" placeholder="Upload a contract first…"></textarea>
         <button id="send-btn" type="submit" class="btn btn-primary" disabled>Send</button>
       </form>
+      <p class="chat-note">AI-generated. Verify in the contract.<span class="key-hint"> Shift+Enter for a new line.</span></p>
     </section>
   </main>
 
