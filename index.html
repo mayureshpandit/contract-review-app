@@ -23,6 +23,12 @@
     <button id="upload-btn" type="button" class="shell-btn" aria-label="Upload a contract (PDF)" title="Upload a contract (PDF)">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg>
     </button>
+    <button id="history-btn" type="button" class="shell-btn" aria-label="Chat history" title="Chat history" aria-haspopup="dialog" aria-controls="history-drawer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+    </button>
+    <button id="feedback-btn" type="button" class="shell-btn shell-btn-feedback" aria-label="Send feedback" title="Send feedback" aria-haspopup="dialog" aria-controls="feedback-drawer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </button>
   </header>
 
   <main id="layout" class="layout" data-view="document">
@@ -103,6 +109,109 @@
     </section>
   </main>
 
+  <!-- Feedback: a drawer that opens from the navbar -->
+  <dialog id="feedback-drawer" class="drawer" aria-labelledby="feedback-title">
+    <div class="drawer-inner">
+      <div class="drawer-head">
+        <h2 id="feedback-title">Send feedback</h2>
+        <button id="feedback-close" type="button" class="icon-btn" aria-label="Close feedback" title="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="feedback-form" class="drawer-form" novalidate>
+        <div class="drawer-body">
+          <p class="drawer-intro">Tell us what works and what doesn't. Fields marked optional can be left blank.</p>
+
+          <fieldset id="fb-rating-field" class="field" aria-describedby="fb-rating-hint fb-rating-error">
+            <legend class="field-label">Rating</legend>
+            <div class="rating">
+              <label><input type="radio" name="rating" value="1" aria-label="1 out of 5, poor"><span aria-hidden="true">1</span></label>
+              <label><input type="radio" name="rating" value="2" aria-label="2 out of 5"><span aria-hidden="true">2</span></label>
+              <label><input type="radio" name="rating" value="3" aria-label="3 out of 5"><span aria-hidden="true">3</span></label>
+              <label><input type="radio" name="rating" value="4" aria-label="4 out of 5"><span aria-hidden="true">4</span></label>
+              <label><input type="radio" name="rating" value="5" aria-label="5 out of 5, excellent"><span aria-hidden="true">5</span></label>
+            </div>
+            <p id="fb-rating-hint" class="field-hint rating-scale"><span>1 = Poor</span><span>5 = Excellent</span></p>
+            <p id="fb-rating-error" class="field-error" hidden></p>
+          </fieldset>
+
+          <div class="field">
+            <label class="field-label" for="fb-comment">Feedback</label>
+            <textarea id="fb-comment" name="comment" class="input" rows="5" maxlength="2000" aria-describedby="fb-comment-error"></textarea>
+            <p id="fb-comment-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="fb-name">Name <span class="optional">(optional)</span></label>
+            <input id="fb-name" name="name" class="input" type="text" maxlength="100" autocomplete="name">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="fb-email">Email <span class="optional">(optional)</span></label>
+            <input id="fb-email" name="email" class="input" type="email" maxlength="254" autocomplete="email" inputmode="email" aria-describedby="fb-email-hint fb-email-error">
+            <p id="fb-email-hint" class="field-hint">Only if you'd like a reply.</p>
+            <p id="fb-email-error" class="field-error" hidden></p>
+          </div>
+
+          <div id="feedback-error" class="error" role="alert" hidden>
+            <span>Couldn't send your feedback. Your answers are still here, so please try again.</span>
+          </div>
+        </div>
+
+        <div class="drawer-foot">
+          <button id="feedback-cancel" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="feedback-submit" type="submit" class="btn btn-primary">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="btn-text">Send feedback</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="feedback-success" class="drawer-success" role="status" hidden>
+        <span class="success-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <h3>Thanks for your feedback</h3>
+        <p>It helps us improve Contract Review.</p>
+        <button id="feedback-done" type="button" class="btn btn-primary">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Chat history: saved conversations, grouped by contract -->
+  <dialog id="history-drawer" class="drawer" aria-labelledby="history-title">
+    <div class="drawer-inner">
+      <div id="history-head" class="drawer-head">
+        <button id="history-back" type="button" class="icon-btn" aria-label="Back to all chats" title="Back" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h2 id="history-title" class="drawer-title">Chat history</h2>
+        <button id="history-close" type="button" class="icon-btn" aria-label="Close chat history" title="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-body history-body">
+        <div id="history-loading" class="history-skeleton" role="status" aria-label="Loading chat history" hidden>
+          <span></span><span></span><span></span>
+        </div>
+        <div id="history-empty" class="history-empty" hidden>
+          <p class="history-empty-title">No chat history yet</p>
+          <p>Questions you ask about a contract will show up here.</p>
+        </div>
+        <div id="history-error" class="error" role="alert" hidden>
+          <span id="history-error-text"></span>
+          <button id="history-retry" type="button" class="btn btn-secondary">Try again</button>
+        </div>
+        <ul id="history-list" class="history-list" hidden></ul>
+        <div id="history-thread" class="history-thread" hidden></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="supabase.js"></script>
   <script src="app.js"></script>
+  <script src="history.js"></script>
+  <script src="feedback.js"></script>
 </body>
 </html>

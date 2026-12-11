@@ -1,8 +1,10 @@
 (function () {
+  // URLs come from config.js (window.APP_CONFIG); see config.example.js
+  var config = window.APP_CONFIG || {};
   // Receives the PDF once, right after upload
-  var INGEST_WEBHOOK_URL = "https://mayureshpandit.app.n8n.cloud/webhook-test/21fdc184-d734-4466-a58f-92675ac748d7";
+  var INGEST_WEBHOOK_URL = config.INGEST_WEBHOOK_URL;
   // Receives only the typed message, once per turn
-  var CHAT_WEBHOOK_URL = "https://mayureshpandit.app.n8n.cloud/webhook-test/a4b0841d-42fc-4651-9019-bc25b8dbb9b0";
+  var CHAT_WEBHOOK_URL = config.CHAT_WEBHOOK_URL;
 
   var dropZone = document.getElementById("drop-zone");
   var fileInput = document.getElementById("file-input");
@@ -36,6 +38,14 @@
   var pending = false;
 
   var failedFile = null; // last file whose ingestion failed, for "Try again"
+  var contractName = "Untitled contract"; // key for saved chats and history
+  var historyShown = {};  // contracts whose saved chat is already in this thread
+
+  // "Aurelios System NDA 1.pdf" -> "Aurelios System NDA 1"
+  function toContractName(fileName) {
+    var name = String(fileName || "").replace(/\.[^./\\]+$/, "").trim();
+    return name || "Untitled contract";
+  }
 
   // ---------- Small screens: one pane at a time ----------
   function setView(view) {
@@ -90,6 +100,8 @@
     start.hidden = true;
     viewer.hidden = false;
 
+    contractName = toContractName(file.name);
+    showSavedChat(contractName);
     ingest(file);
   }
 
@@ -232,7 +244,7 @@
   }
 
   // Assistant reply: answer, then sources, then reasoning (all via textContent)
-  function addAnswer(data) {
+  function buildAnswer(data) {
     var el = document.createElement("div");
     el.className = "msg bot answer";
 
@@ -266,7 +278,60 @@
       el.appendChild(details);
     }
 
-    append(el);
+    return el;
+  }
+
+  function addAnswer(data) {
+    append(buildAnswer(data));
+  }
+
+  function buildUserMessage(text) {
+    var el = document.createElement("div");
+    el.className = "msg user";
+    el.textContent = text;
+    return el;
+  }
+
+  // Shared with history.js so saved chats look exactly like live ones
+  window.ContractChat = { buildAnswer: buildAnswer, buildUserMessage: buildUserMessage };
+
+  // A saved row from Supabase -> the shape addAnswer expects
+  function rowToAnswer(row) {
+    return {
+      response: row.response,
+      citation: Array.isArray(row.citation) ? row.citation : [],
+      reasoning: row.reasoning || ""
+    };
+  }
+  window.ContractChat.rowToAnswer = rowToAnswer;
+
+  // Put this contract's earlier Q&A into the thread, once per page load.
+  // Quiet on failure: the Chat history panel is where fetch errors are shown.
+  function showSavedChat(name) {
+    if (historyShown[name] || !window.ChatStore) return;
+    historyShown[name] = true;
+    var block = document.createElement("div");
+    block.className = "saved-chat";
+    append(block);
+    window.ChatStore.loadConversation(name)
+      .then(function (rows) {
+        if (!rows.length) { block.remove(); return; }
+        var follow = nearEnd();
+        var label = document.createElement("p");
+        label.className = "saved-chat-label";
+        label.textContent = "Earlier conversation about " + name + " (" + rows.length + (rows.length === 1 ? " question)" : " questions)");
+        block.appendChild(label);
+        rows.forEach(function (row) {
+          block.appendChild(buildUserMessage(row.question));
+          block.appendChild(buildAnswer(rowToAnswer(row)));
+        });
+        if (follow) scrollToEnd();
+      })
+      .catch(function (err) {
+        historyShown[name] = false;
+        block.remove();
+        console.warn("Couldn't load saved chat for " + name + ":", err.message);
+      });
   }
 
   function addTyping() {
@@ -355,6 +420,7 @@
         var data = normalize(JSON.parse(body));
         typing.remove();
         addAnswer(data);
+        saveTurn(text, data); // after the answer is on screen; never awaited
       })
       .catch(function (err) {
         typing.remove();
@@ -365,6 +431,24 @@
         setPending(false);
         chatInput.focus();
       });
+  }
+
+  // Save one turn to Supabase. Failures are logged only: the chat carries on as normal.
+  function saveTurn(question, data) {
+    if (!window.ChatStore) return;
+    try {
+      window.ChatStore.save({
+        contract_name: contractName,
+        question: question,
+        response: data.response,
+        citation: data.citation,
+        reasoning: data.reasoning
+      }).catch(function (err) {
+        console.warn("Chat turn not saved:", err.message, err.detail || "");
+      });
+    } catch (err) {
+      console.warn("Chat turn not saved:", err.message);
+    }
   }
 
   function updateSendState() {
